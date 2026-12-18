@@ -15,6 +15,49 @@ Build a personalized portfolio monitoring and research system.
 
 
 
+# First version: one question, end to end
+
+> Analyze NVDA. What changed since the last earnings report?
+
+The goal is to help me research stocks and make my own investment decisions, not to
+find trades automatically. US stocks only, and no real-money account. IBKR paper
+trading may come later.
+
+The agent should:
+
+1. Fetch the latest and historical financials.
+2. Compare revenue, margins, and growth.
+3. Search recent related news.
+4. Write up the investment thesis and risks, with sources.
+
+| Day | Deliverable | Suggested branch |
+| --- | --- | --- |
+| 1 | Financials for 5 stocks: SEC EDGAR → DuckDB | `feature/edgar-fundamentals` |
+| 2 | Financial analysis functions (growth, margins, Q4) | `feature/financial-analysis` |
+| 3 | LLM with tool calling | `feature/llm-tool-calling` |
+| 4 | Research report with news and sources | `feature/research-report` |
+| 5 | MLflow evaluation and a Streamlit UI | `feature/eval-and-ui` |
+
+The rest of MVP 1 (scheduling, Docker, 20+ tickers, VM deployment) follows this
+first version.
+
+# Local setup
+
+Requires Python 3.12.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp -n .env.example .env   # -n: never overwrite an existing .env
+
+pytest
+PYTHONPATH=src python -m stock_agent.main
+```
+
+Data is saved to `data/stock_agent.duckdb`. Running the pipeline again updates
+existing rows instead of duplicating them.
+
 ## MVP 1 — Production Data Pipeline
 
 ### OKR 1: Build a reliable, reproducible stock-data pipeline
