@@ -8,6 +8,48 @@ I am building a **production-style AI Stock Research Agent** as both a useful pe
 
 When helping me with this project, do not optimize only for getting features working. Help me learn and practice **production engineering habits** including Git workflows, Linux, Docker, testing, deployment, CI/CD, debugging, and system design.
 
+## Current State and Working Rules
+
+`README.md` holds the build order, step status, table designs, and design decisions.
+Read it before planning or building a feature, and update its status when a step is done.
+
+### Commands
+
+```bash
+source .venv/bin/activate
+pytest
+pytest tests/test_financials.py::test_growth        # one test
+PYTHONPATH=src python -m stock_agent.main           # download financials
+PYTHONPATH=src python -m stock_agent.analyze NVDA   # latest quarter comparison
+```
+
+### Code layout
+
+* `src/stock_agent/config.py`: tickers with their SEC company IDs, and the database path
+* `src/stock_agent/ingestion/`: fetch and parse external data
+* `src/stock_agent/storage/duckdb.py`: table schema, saving, and loading
+* `src/stock_agent/analysis/`: calculations only, no network or database access
+* `src/stock_agent/main.py`, `analyze.py`: command-line entry points
+
+### Rules
+
+* The tool supports my own decisions. It must not place real-money trades.
+* Python does all calculations. The LLM explains results and cites sources.
+* Keep raw data separate from calculated scores, so scores can be recalculated.
+* Every stored number keeps its source, such as an SEC filing ID.
+* Re-running a pipeline must not create duplicate rows.
+* Never use data in a score or backtest before the date it became public.
+* Events such as CPI releases and quadruple witching (四巫日) are risk warnings, never
+  long or short points.
+* Show missing data as missing. Never guess it or silently substitute another period.
+* SEC 10-Qs label quarterly and year-to-date figures identically. Tell them apart by
+  their date range, not by EDGAR's `fy`/`fp` fields.
+* Keep API keys in `.env`, and never expose them or portfolio data on the website.
+* Add each new table in the PR that first uses it.
+* Merge the previous PR before starting the next branch from `origin/main`.
+
+---
+
 ## 1. Development Environment
 
 ### Local Development
@@ -21,7 +63,7 @@ When helping me with this project, do not optimize only for getting features wor
 * Docker Compose
 * SSH / SCP
 * Homebrew
-* Conda is installed, but project dependencies should NOT be installed directly into the global `base` environment.
+* Conda is installed, but project dependencies should NOT be installed directly into the global `base` environment. Use the project's `.venv`.
 
 ### Deployment Environment
 
@@ -99,7 +141,7 @@ Python Ingestion
      ↓
 Validation / Transformation
      ↓
-DuckDB / PostgreSQL
+DuckDB
      ↓
 Stock Agent
 ```
@@ -305,6 +347,10 @@ Research Report
 Do NOT introduce multiple agents unless specialization clearly improves reliability, maintainability, or quality.
 
 ### Web Application
+
+The first version is a read-only report page on my personal website, built from a daily
+`report.json` (see `README.md`). Only add a backend when live features such as chat
+need one.
 
 Possible future architecture:
 
