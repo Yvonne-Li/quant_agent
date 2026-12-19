@@ -52,7 +52,8 @@ pip install -r requirements.txt
 cp -n .env.example .env   # -n: never overwrite an existing .env
 
 pytest
-PYTHONPATH=src python -m stock_agent.main
+PYTHONPATH=src python -m stock_agent.main           # download financials
+PYTHONPATH=src python -m stock_agent.analyze NVDA   # what changed last quarter
 ```
 
 Data is saved to `data/stock_agent.duckdb`. Running the pipeline again updates

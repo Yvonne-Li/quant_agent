@@ -39,3 +39,19 @@ def save_facts(
         "INSERT OR REPLACE INTO financial_facts VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [astuple(fact) for fact in facts],
     )
+
+
+def load_facts(
+    connection: duckdb.DuckDBPyConnection, ticker: str
+) -> list[FinancialFact]:
+    rows = connection.execute(
+        """
+        SELECT ticker, metric, period_type, period_start, period_end,
+               value_usd, form, filed, accession
+        FROM financial_facts
+        WHERE ticker = ?
+        ORDER BY metric, period_end, period_start
+        """,
+        [ticker],
+    ).fetchall()
+    return [FinancialFact(*row) for row in rows]
