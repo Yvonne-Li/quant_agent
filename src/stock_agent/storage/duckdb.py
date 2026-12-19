@@ -4,6 +4,7 @@ from pathlib import Path
 import duckdb
 
 from stock_agent.ingestion.fundamentals import FinancialFact
+from stock_agent.ingestion.market_data import DailyPrice
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS financial_facts (
@@ -17,7 +18,19 @@ CREATE TABLE IF NOT EXISTS financial_facts (
     filed        DATE    NOT NULL,
     accession    VARCHAR NOT NULL,
     PRIMARY KEY (ticker, metric, period_start, period_end)
-)
+);
+
+CREATE TABLE IF NOT EXISTS daily_prices (
+    ticker     VARCHAR NOT NULL,
+    trade_date DATE    NOT NULL,
+    open       DOUBLE  NOT NULL,
+    high       DOUBLE  NOT NULL,
+    low        DOUBLE  NOT NULL,
+    close      DOUBLE  NOT NULL,  -- as traded, not split-adjusted
+    volume     BIGINT  NOT NULL,
+    source     VARCHAR NOT NULL,
+    PRIMARY KEY (ticker, trade_date)
+);
 """
 
 
@@ -38,6 +51,18 @@ def save_facts(
     connection.executemany(
         "INSERT OR REPLACE INTO financial_facts VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [astuple(fact) for fact in facts],
+    )
+
+
+def save_prices(
+    connection: duckdb.DuckDBPyConnection, prices: list[DailyPrice]
+) -> None:
+    """Upsert prices. Days older than the latest download are kept."""
+    if not prices:
+        return
+    connection.executemany(
+        "INSERT OR REPLACE INTO daily_prices VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        [astuple(price) for price in prices],
     )
 
 

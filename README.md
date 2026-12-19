@@ -31,8 +31,8 @@ It should answer two questions:
 | --- | --- | --- | --- |
 | 1 | Financials for 5 stocks: SEC EDGAR → DuckDB | `feature/edgar-fundamentals` | Done |
 | 2 | Quarterly analysis: growth, margins, calculated Q4 | `feature/financial-analysis` | Done |
-| 3 | Daily prices | `feature/price-storage` | Next |
-| 4 | Scorecard: revenue growth, operating margin change, price trend | `feature/signal-scorecard` | Planned |
+| 3 | Daily prices | `feature/price-storage` | Done |
+| 4 | Scorecard: revenue growth, operating margin change, price trend | `feature/signal-scorecard` | Next |
 | 5 | Macro data and event calendar | `feature/macro-and-events` | Planned |
 | 6 | News | `feature/news-storage` | Planned |
 | 7 | LLM report with tool calling and sources | `feature/research-report` | Planned |
@@ -48,7 +48,7 @@ first version.
 Raw data                              Calculated       Output
 
 financial_facts (done)     ┐
-daily_prices               ├────────→ signals ──┐
+daily_prices (done)        ├────────→ signals ──┐
 macro_observations         ┘                    ├──→ LLM report → report.json → website
 events ─────────────────────────────────────────┤
 news_articles + news_tickers ───────────────────┘
@@ -57,7 +57,7 @@ news_articles + news_tickers ─────────────────
 | Table | One row per | Status |
 | --- | --- | --- |
 | `financial_facts` | ticker, metric, period | Done |
-| `daily_prices` | ticker, day | Planned |
+| `daily_prices` | ticker, day | Done |
 | `signals` | day, ticker, factor | Planned |
 | `macro_observations` | data series, period, release date | Planned |
 | `events` | scheduled event | Planned |
@@ -106,6 +106,10 @@ news_articles + news_tickers ─────────────────
   its quarters.
 - Net income can swing because of investment gains or losses, so compare it with
   operating income.
+- Alpha Vantage's free plan returns only the latest 100 trading days. Older days stay
+  in the database, so history grows as the pipeline runs.
+- Prices are not adjusted for stock splits, so a split looks like a sudden price drop.
+  The price trend factor must handle this.
 
 # Local setup
 
@@ -118,7 +122,7 @@ pip install -r requirements.txt
 cp -n .env.example .env   # -n: never overwrite an existing .env
 
 pytest
-PYTHONPATH=src python -m stock_agent.main           # download financials
+PYTHONPATH=src python -m stock_agent.main           # download financials and prices
 PYTHONPATH=src python -m stock_agent.analyze NVDA   # what changed last quarter
 ```
 

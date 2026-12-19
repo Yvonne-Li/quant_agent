@@ -19,7 +19,7 @@ Read it before planning or building a feature, and update its status when a step
 source .venv/bin/activate
 pytest
 pytest tests/test_financials.py::test_growth        # one test
-PYTHONPATH=src python -m stock_agent.main           # download financials
+PYTHONPATH=src python -m stock_agent.main           # download financials and prices
 PYTHONPATH=src python -m stock_agent.analyze NVDA   # latest quarter comparison
 ```
 
