@@ -13,33 +13,99 @@ Build an evidence-grounded AI agent for stock research.
 ## MVP 3 — Portfolio Copilot
 Build a personalized portfolio monitoring and research system.
 
+# First version
 
+The goal is to help me research stocks and make my own investment decisions, not to
+trade automatically. US stocks only, and no real-money account. IBKR paper trading
+may come later.
 
-# First version: one question, end to end
+It should answer two questions:
 
 > Analyze NVDA. What changed since the last earnings report?
 
-The goal is to help me research stocks and make my own investment decisions, not to
-find trades automatically. US stocks only, and no real-money account. IBKR paper
-trading may come later.
+> Does the evidence lean long, lean short, or show no clear edge?
 
-The agent should:
+## Build order
 
-1. Fetch the latest and historical financials.
-2. Compare revenue, margins, and growth.
-3. Search recent related news.
-4. Write up the investment thesis and risks, with sources.
-
-| Day | Deliverable | Suggested branch |
-| --- | --- | --- |
-| 1 | Financials for 5 stocks: SEC EDGAR → DuckDB | `feature/edgar-fundamentals` |
-| 2 | Financial analysis functions (growth, margins, Q4) | `feature/financial-analysis` |
-| 3 | LLM with tool calling | `feature/llm-tool-calling` |
-| 4 | Research report with news and sources | `feature/research-report` |
-| 5 | MLflow evaluation and a Streamlit UI | `feature/eval-and-ui` |
+| Step | Deliverable | Branch | Status |
+| --- | --- | --- | --- |
+| 1 | Financials for 5 stocks: SEC EDGAR → DuckDB | `feature/edgar-fundamentals` | Done |
+| 2 | Quarterly analysis: growth, margins, calculated Q4 | `feature/financial-analysis` | Done |
+| 3 | Daily prices | `feature/price-storage` | Next |
+| 4 | Scorecard: revenue growth, operating margin change, price trend | `feature/signal-scorecard` | Planned |
+| 5 | Macro data and event calendar | `feature/macro-and-events` | Planned |
+| 6 | News | `feature/news-storage` | Planned |
+| 7 | LLM report with tool calling and sources | `feature/research-report` | Planned |
+| 8 | Report evaluation with MLflow | `feature/report-evaluation` | Planned |
+| 9 | Report page on my personal website | `feature/website-report` | Planned |
 
 The rest of MVP 1 (scheduling, Docker, 20+ tickers, VM deployment) follows this
 first version.
+
+## Architecture
+
+```text
+Raw data                              Calculated       Output
+
+financial_facts (done)     ┐
+daily_prices               ├────────→ signals ──┐
+macro_observations         ┘                    ├──→ LLM report → report.json → website
+events ─────────────────────────────────────────┤
+news_articles + news_tickers ───────────────────┘
+```
+
+| Table | One row per | Status |
+| --- | --- | --- |
+| `financial_facts` | ticker, metric, period | Done |
+| `daily_prices` | ticker, day | Planned |
+| `signals` | day, ticker, factor | Planned |
+| `macro_observations` | data series, period, release date | Planned |
+| `events` | scheduled event | Planned |
+| `news_articles` | article | Planned |
+| `news_tickers` | article, ticker | Planned |
+
+## Design decisions
+
+**Scorecard**
+
+- Python calculates the scores. The LLM explains them and never does the math.
+- Each factor scores -1, 0, or +1, with a reason and a source. Start with a few
+  equally weighted factors, because many tuned weights would only fit the past.
+- Market-wide factors such as rates are stored once, under the ticker `MARKET`.
+- Each day adds new rows, so past scores can be reviewed and tested.
+- The long/short view is calculated from the scores, not stored separately.
+- A short view needs stronger evidence, because short losses are unlimited and
+  borrowing shares costs money.
+
+**Events**
+
+- Earnings, CPI releases, Fed meetings, and quadruple witching (四巫日) are risk
+  warnings. They never count toward long or short.
+
+**News**
+
+- Store every relevant article, remove exact duplicates, and filter when reading.
+- Relevance and sentiment belong to an article and ticker pair, because the same
+  news can be good for one company and bad for another.
+- News gives the report context and is not part of the score at first.
+
+**Testing the scores**
+
+- Use only data that was public on the day being tested. October CPI, for example,
+  is not known until November.
+- Compare results with holding the S&P 500, then paper trade, before relying on them.
+
+**Website**
+
+- Start with a read-only page built from a daily `report.json`. API keys stay out of
+  the browser, and portfolio data stays off the public page.
+
+## Known limitations
+
+- Calculated Q4 figures can be wrong if a company restated its annual total but not
+  its quarters.
+- Net income can swing because of investment gains or losses, so compare it with
+  operating income.
 
 # Local setup
 
@@ -67,9 +133,9 @@ existing rows instead of duplicating them.
 - [ ] Daily scheduled run
 - [ ] Logging and error handling
 - [ ] Retry recoverable failures
-- [ ] Unit tests for core logic
+- [x] Unit tests for core logic
 - [ ] Run pipeline in Docker
-- [ ] Reproducible local setup
+- [x] Reproducible local setup
 - [ ] Deploy to Ubuntu VM
 
 ## Github Issue
